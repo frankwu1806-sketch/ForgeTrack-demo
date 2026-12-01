@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ForgeTrack | 工程開發管理</title>
+<title>ForgeTrack V1.1 | 工程開發管理</title>
 <style>
 :root{--bg:#f4f6f8;--panel:#fff;--ink:#17212b;--muted:#6b7785;--line:#e5e9ee;--blue:#2457d6;--nav:#172638;--green:#16845b;--amber:#b7791f;--red:#c24141}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -14,6 +14,8 @@ button,.btn{cursor:pointer;border:1px solid var(--line);background:#fff;color:va
 .progress{height:6px;background:#edf0f4;border-radius:8px;overflow:hidden;min-width:75px}.progress span{display:block;height:100%;background:var(--blue)}.rowtools{display:flex;gap:6px}.small{padding:5px 8px;font-size:12px}.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.card{padding:16px}.cardtop{display:flex;justify-content:space-between;gap:10px}.card h4{margin:0 0 5px;font-size:15px}.card p{margin:4px 0;color:var(--muted);font-size:12px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}input,select,textarea{border:1px solid #d9e0e7;border-radius:8px;padding:10px;font:inherit;background:white;color:var(--ink);width:100%}input:focus,select:focus,textarea:focus{outline:2px solid #cbd8ff;border-color:var(--blue)}.toolbar input{max-width:280px}.toolbar select{max-width:190px}
 .empty{text-align:center;color:var(--muted);padding:30px}.hidden{display:none!important}
+.stage-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stage-item{padding:12px;background:#f7f9fc;border:1px solid var(--line);border-radius:9px}.stage-item strong{display:block;font-size:19px;margin:5px 0}.stage-item .progress{margin-top:8px}.project-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.due-late{color:var(--red);font-weight:700}.due-soon{color:var(--amber);font-weight:700}.view-toggle{display:flex;gap:6px}.view-toggle button.active{background:#eaf0ff;border-color:#b9caff;color:var(--blue)}.gantt{overflow:auto}.gantt-row{display:grid;grid-template-columns:190px minmax(440px,1fr);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.gantt-track{height:28px;background:repeating-linear-gradient(90deg,#f5f7fa 0,#f5f7fa calc(10% - 1px),#e6eaf0 calc(10% - 1px),#e6eaf0 10%);border-radius:6px;position:relative}.gantt-bar{position:absolute;top:5px;height:18px;border-radius:5px;background:#3267d6;min-width:5px}.gantt-bar.done{background:#16845b}.gantt-bar.late{background:#c24141}.gantt-axis{display:grid;grid-template-columns:190px minmax(440px,1fr);gap:14px;color:var(--muted);font-size:11px;padding:0 0 8px}.gantt-months{display:flex;justify-content:space-between}.section-kicker{font-size:11px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:5px}
+@media(max-width:850px){.stage-grid{grid-template-columns:repeat(2,1fr)}.gantt-row,.gantt-axis{grid-template-columns:125px minmax(440px,1fr)}}
 .modalback{position:fixed;inset:0;background:#101a2a88;display:grid;place-items:center;padding:18px;z-index:5}.modal{background:#fff;border-radius:14px;width:min(600px,100%);max-height:90vh;overflow:auto;padding:22px}.modal h3{margin:0 0 16px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:var(--muted);font-weight:650}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{padding:12px;position:sticky;top:0;z-index:2}.brand{display:inline-block;margin:0 12px 0 4px}.subbrand{display:none}.navs{display:flex;overflow:auto}.navbtn{white-space:nowrap;width:auto;padding:9px 11px}.side-note{display:none}main{padding:20px 14px}.stats{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}}
@@ -30,24 +32,25 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
     <button class="navbtn" data-tab="tests">⌁　測試記錄</button>
     <button class="navbtn" data-tab="issues">⚑　異常追蹤</button>
   </div>
-  <div class="side-note">V1.0 · 本機資料版<br>資料保存在目前瀏覽器</div>
+  <div class="side-note">V1.1 · 本機資料版<br>資料保存在目前瀏覽器</div>
 </aside>
 <main>
   <div class="top"><div><div class="eyebrow">NPD WORKSPACE / 2026</div><div class="title" id="pageTitle">工程儀表板</div><p class="desc" id="pageDesc">掌握產品開發、測試與異常改善的整體狀態。</p></div>
   <div class="actions"><button id="exportBtn">匯出備份</button><button id="importBtn">匯入備份</button><input id="importFile" type="file" accept="application/json" class="hidden"><button class="primary" id="quickAdd">＋ 新增產品</button></div></div>
   <section id="dashboard" class="view">
     <div class="stats" id="stats"></div>
-    <div class="panel"><div class="panelhead"><h3>近期產品開發</h3><button class="small" data-goto="projects">查看全部</button></div><div id="recentProjects"></div></div>
+    <div class="panel"><div class="panelhead"><div><div class="section-kicker">Development overview</div><h3>產品開發進度總覽</h3></div><button class="small" data-goto="projects">完整進度管理 →</button></div><div id="recentProjects"></div></div>
+    <div class="panel"><div class="panelhead"><div><div class="section-kicker">Stage distribution</div><h3>開發階段分布</h3></div><span class="muted" id="stageTotal"></span></div><div class="stage-grid" id="stageSummary"></div></div>
     <div class="panel"><div class="panelhead"><h3>待處理異常</h3><span class="muted" id="issueCount"></span></div><div id="recentIssues"></div></div>
   </section>
   <section id="projects" class="view hidden">
-    <div class="toolbar"><input id="projectSearch" placeholder="搜尋產品編號、名稱或客戶"><select id="stageFilter"><option value="">全部開發階段</option><option>產品立項</option><option>結構設計</option><option>打樣中</option><option>測試驗證</option><option>異常改善</option><option>量產確認</option><option>已完成</option></select><button class="primary" id="addProject">＋ 新增產品</button></div>
-    <div class="panel"><div id="projectTable"></div></div>
+    <div class="toolbar"><input id="projectSearch" placeholder="搜尋產品編號、名稱或客戶"><select id="stageFilter"><option value="">全部開發階段</option><option>產品立項</option><option>結構設計</option><option>打樣中</option><option>測試驗證</option><option>異常改善</option><option>量產確認</option><option>已完成</option></select><div class="view-toggle"><button id="tableViewBtn" class="active small">列表</button><button id="ganttViewBtn" class="small">甘特圖</button></div><button class="primary" id="addProject">＋ 新增產品</button></div>
+    <div class="panel"><div id="projectTable"></div><div id="projectGantt" class="hidden"></div></div>
   </section>
   <section id="samples" class="view hidden"><div class="toolbar"><input id="sampleSearch" placeholder="搜尋產品編號或供應商"><button class="primary" id="addSample">＋ 新增打樣記錄</button></div><div class="panel"><div id="sampleTable"></div></div></section>
   <section id="tests" class="view hidden"><div class="toolbar"><input id="testSearch" placeholder="搜尋產品編號或測試項目"><button class="primary" id="addTest">＋ 新增測試記錄</button></div><div class="panel"><div id="testTable"></div></div></section>
   <section id="issues" class="view hidden"><div class="toolbar"><input id="issueSearch" placeholder="搜尋產品編號、問題或責任人"><button class="primary" id="addIssue">＋ 新增異常</button></div><div class="panel"><div id="issueTable"></div></div></section>
-  <footer>ForgeTrack V1.0 · 工程開發管理原型 · 請定期匯出備份</footer>
+  <footer>ForgeTrack V1.1 · 專業工程開發管理 · 請定期匯出備份</footer>
 </main></div>
 <div id="modalRoot"></div>
 <script>
@@ -69,14 +72,22 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusTag=s=>`<span class="tag ${s==='通過'||s==='已完成'||s==='已結案'?'green':s==='逾期'||s==='高'?'red':s==='處理中'||s==='試裝中'?'amber':''}">${esc(s)}</span>`;
 function table(headers,rows){return rows.length?`<div class="tablewrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`:'<div class="empty">目前沒有資料，新增第一筆記錄吧。</div>'}
+function dateState(d){if(!d)return '';const today=new Date();today.setHours(0,0,0,0);const due=new Date(d+'T00:00:00');const days=Math.ceil((due-today)/86400000);return days<0?'late':days<=7?'soon':''}
+function progressCell(p){return `<div style="display:flex;align-items:center;gap:9px;min-width:120px"><div class="progress" style="flex:1"><span style="width:${Math.min(100,Math.max(0,Number(p.progress)||0))}%"></span></div><b>${Number(p.progress)||0}%</b></div>`}
+let projectMode='table';
 function render(){
  const active=db.projects.filter(p=>p.stage!=='已完成').length, open=db.issues.filter(i=>i.status!=='已結案').length;
- $('#stats').innerHTML=[['開發中產品',active,'尚未完成'],['打樣記錄',db.samples.length,'樣板版本'],['測試記錄',db.tests.length,'已建立記錄'],['待處理異常',open,'需要跟進']].map(x=>`<div class="stat"><label>${x[0]}</label><strong>${x[1]}</strong><small>${x[2]}</small></div>`).join('');
- $('#recentProjects').innerHTML=table(['產品編號 / 名稱','開發階段','進度','預計完成'],db.projects.slice(0,5).map(p=>`<tr><td><b>${esc(p.code)}</b><br><span class="muted">${esc(p.name)}</span></td><td>${statusTag(p.stage)}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress"><span style="width:${Math.min(100,Math.max(0,p.progress))}%"></span></div>${p.progress}%</div></td><td>${esc(p.due||'未設定')}</td></tr>`));
+ const overdue=db.projects.filter(p=>p.stage!=='已完成'&&dateState(p.due)==='late').length;
+ $('#stats').innerHTML=[['開發中產品',active,'尚未完成'],['即將到期',db.projects.filter(p=>p.stage!=='已完成'&&dateState(p.due)==='soon').length,'7 天內到期'],['已逾期項目',overdue,'需要優先確認'],['待處理異常',open,'需要跟進']].map(x=>`<div class="stat"><label>${x[0]}</label><strong>${x[1]}</strong><small>${x[2]}</small></div>`).join('');
+ const sorted=[...db.projects].sort((a,b)=>(a.stage==='已完成')-(b.stage==='已完成')||(a.due||'9999').localeCompare(b.due||'9999'));
+ $('#recentProjects').innerHTML=table(['產品編號 / 名稱','開發階段','開發進度','預計完成'],sorted.slice(0,8).map(p=>`<tr><td><b>${esc(p.code)}</b><br><span class="muted">${esc(p.name)}</span></td><td>${statusTag(p.stage)}</td><td>${progressCell(p)}</td><td class="${dateState(p.due)==='late'?'due-late':dateState(p.due)==='soon'?'due-soon':''}">${esc(p.due||'未設定')}${dateState(p.due)==='late'?' · 逾期':dateState(p.due)==='soon'?' · 即將到期':''}</td></tr>`));
+ const stages=['產品立項','結構設計','打樣中','測試驗證','異常改善','量產確認','已完成'];$('#stageTotal').textContent=`${db.projects.length} 個產品`;
+ $('#stageSummary').innerHTML=stages.map(st=>{const n=db.projects.filter(p=>p.stage===st).length;return `<div class="stage-item"><span class="muted">${st}</span><strong>${n}</strong><div class="progress"><span style="width:${db.projects.length?n/db.projects.length*100:0}%"></span></div></div>`}).join('');
  const issues=db.issues.filter(i=>i.status!=='已結案');$('#issueCount').textContent=`${issues.length} 項未結案`;
  $('#recentIssues').innerHTML=table(['產品','問題','嚴重程度','責任人','狀態'],issues.slice(0,5).map(i=>`<tr><td>${esc(i.code)}</td><td>${esc(i.title)}</td><td>${statusTag(i.severity)}</td><td>${esc(i.owner)}</td><td>${statusTag(i.status)}</td></tr>`));
  const ps=db.projects.filter(p=>(!$('#projectSearch')?.value||JSON.stringify(p).toLowerCase().includes($('#projectSearch').value.toLowerCase()))&&(!$('#stageFilter')?.value||p.stage===$('#stageFilter').value));
- $('#projectTable').innerHTML=table(['產品編號 / 名稱','客戶','負責人','階段','進度','預計完成','操作'],ps.map(p=>`<tr><td><b>${esc(p.code)}</b><br>${esc(p.name)}</td><td>${esc(p.customer)}</td><td>${esc(p.owner)}</td><td>${statusTag(p.stage)}</td><td>${p.progress}%</td><td>${esc(p.due||'-')}</td><td><div class="rowtools"><button class="small" onclick="edit('projects','${p.id}')">編輯</button><button class="small" onclick="del('projects','${p.id}')">刪除</button></div></td></tr>`));
+ $('#projectTable').innerHTML=table(['產品編號 / 名稱','客戶','負責人','階段','開發進度','預計完成','操作'],ps.map(p=>`<tr><td><b>${esc(p.code)}</b><br>${esc(p.name)}</td><td>${esc(p.customer)}</td><td>${esc(p.owner)}</td><td>${statusTag(p.stage)}</td><td>${progressCell(p)}</td><td class="${dateState(p.due)==='late'?'due-late':dateState(p.due)==='soon'?'due-soon':''}">${esc(p.due||'-')}</td><td><div class="rowtools"><button class="small" onclick="edit('projects','${p.id}')">編輯</button><button class="small" onclick="del('projects','${p.id}')">刪除</button></div></td></tr>`));
+ renderGantt(ps);
  const s=db.samples.filter(x=>JSON.stringify(x).toLowerCase().includes(($('#sampleSearch')?.value||'').toLowerCase()));
  $('#sampleTable').innerHTML=table(['記錄編號','產品','版本','供應商','日期','狀態','備註','操作'],s.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.code)}</td><td>${esc(x.version)}</td><td>${esc(x.supplier)}</td><td>${esc(x.date)}</td><td>${statusTag(x.status)}</td><td>${esc(x.note)}</td><td><button class="small" onclick="del('samples','${x.id}')">刪除</button></td></tr>`));
  const t=db.tests.filter(x=>JSON.stringify(x).toLowerCase().includes(($('#testSearch')?.value||'').toLowerCase()));
@@ -84,8 +95,15 @@ function render(){
  const is=db.issues.filter(x=>JSON.stringify(x).toLowerCase().includes(($('#issueSearch')?.value||'').toLowerCase()));
  $('#issueTable').innerHTML=table(['編號','產品','問題描述','嚴重程度','責任人','期限','狀態','改善方案','操作'],is.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.code)}</td><td>${esc(x.title)}</td><td>${statusTag(x.severity)}</td><td>${esc(x.owner)}</td><td>${esc(x.due)}</td><td>${statusTag(x.status)}</td><td>${esc(x.action)}</td><td><button class="small" onclick="edit('issues','${x.id}')">編輯</button> <button class="small" onclick="del('issues','${x.id}')">刪除</button></td></tr>`));
 }
+function renderGantt(items){
+ const dated=items.filter(p=>p.due);if(!dated.length){$('#projectGantt').innerHTML='<div class="empty">請先為產品設定預計完成日期，甘特圖便會顯示時程。</div>';return}
+ const dates=dated.map(p=>new Date((p.start||p.due)+'T00:00:00').getTime()).concat(dated.map(p=>new Date(p.due+'T00:00:00').getTime()));
+ let min=Math.min(...dates),max=Math.max(...dates);if(min===max){min-=14*86400000;max+=14*86400000}const span=max-min;
+ const startLabel=new Date(min).toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'}),endLabel=new Date(max).toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'});
+ $('#projectGantt').innerHTML=`<div class="gantt"><div class="gantt-axis"><div>產品 / 時程</div><div class="gantt-months"><span>${startLabel}</span><span>期間</span><span>${endLabel}</span></div></div>${items.map(p=>{if(!p.due)return `<div class="gantt-row"><div><b>${esc(p.code)}</b><br><span class="muted">未設定日期</span></div><div class="muted">尚無時程資料</div></div>`;const a=new Date((p.start||p.due)+'T00:00:00').getTime(),b=new Date(p.due+'T00:00:00').getTime();const left=Math.max(0,(Math.min(a,b)-min)/span*100),width=Math.max(1,(Math.abs(b-a)||86400000)/span*100);const cls=p.stage==='已完成'?'done':dateState(p.due)==='late'?'late':'';return `<div class="gantt-row"><div><b>${esc(p.code)}</b><br><span class="muted">${esc(p.name)}</span></div><div class="gantt-track"><div class="gantt-bar ${cls}" style="left:${left}%;width:${Math.min(width,100-left)}%" title="${esc(p.start||'未設定開始日')} 至 ${esc(p.due)}"></div></div></div>`}).join('')}</div>`;
+}
 const config={
- projects:{title:'新增產品',fields:[['code','產品編號','text',1],['name','產品名稱','text',1],['customer','客戶','text'],['owner','負責人','text'],['stage','開發階段','select',['產品立項','結構設計','打樣中','測試驗證','異常改善','量產確認','已完成']],['progress','進度 (%)','number'],['due','預計完成日期','date'],['note','備註','textarea']]},
+ projects:{title:'新增產品',fields:[['code','產品編號','text',1],['name','產品名稱','text',1],['customer','客戶','text'],['owner','負責人','text'],['stage','開發階段','select',['產品立項','結構設計','打樣中','測試驗證','異常改善','量產確認','已完成']],['progress','進度 (%)','number'],['start','預計開始日期','date'],['due','預計完成日期','date'],['note','備註','textarea']]},
  samples:{title:'新增打樣記錄',fields:[['code','產品編號','text',1],['version','樣板版本','text'],['supplier','供應商','text'],['date','打樣日期','date'],['status','打樣狀態','select',['待安排','打樣中','試裝中','已確認','需修改']],['note','打樣內容 / 備註','textarea']]},
  tests:{title:'新增測試記錄',fields:[['code','產品編號','text',1],['item','測試項目','text',1],['standard','測試標準','text'],['date','測試日期','date'],['result','測試結果','select',['待測試','通過','不通過','需重測']],['value','測試數據','text'],['note','測試備註','textarea']]},
  issues:{title:'新增異常',fields:[['code','產品編號','text',1],['title','問題描述','text',1],['severity','嚴重程度','select',['低','中','高']],['owner','責任人','text'],['due','預計完成日期','date'],['status','處理狀態','select',['待處理','處理中','待驗證','已結案']],['action','改善方案','textarea']]}
@@ -98,7 +116,9 @@ function edit(type,id){const item=db[type].find(x=>x.id===id);if(item)openForm(t
 function del(type,id){if(confirm('確定刪除這筆記錄？')){db[type]=db[type].filter(x=>x.id!==id);save()}}
 function goto(tab){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==tab));document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));const titles={dashboard:['工程儀表板','掌握產品開發、測試與異常改善的整體狀態。'],projects:['產品開發管理','管理產品基本資料、階段及預計完成日期。'],samples:['打樣管理','追蹤樣板版本、供應商、打樣狀態及試裝結果。'],tests:['測試記錄','保存測試標準、數據、結果及驗證備註。'],issues:['異常追蹤','追蹤問題責任人、改善方案、期限及結案狀態。']};$('#pageTitle').textContent=titles[tab][0];$('#pageDesc').textContent=titles[tab][1];$('#quickAdd').textContent=tab==='dashboard'?'＋ 新增產品':`＋ 新增${{projects:'產品',samples:'打樣記錄',tests:'測試記錄',issues:'異常'}[tab]||'產品'}`;$('#quickAdd').onclick=()=>tab==='dashboard'?openForm('projects'):openForm(tab==='projects'?'projects':tab);render()}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>goto(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>goto(b.dataset.goto));
-$('#quickAdd').onclick=$('#addProject').onclick=()=>openForm('projects');$('#addSample').onclick=()=>openForm('samples');$('#addTest').onclick=()=>openForm('tests');$('#addIssue').onclick=()=>openForm('issues');
+$('#quickAdd').onclick=$('#addProject').onclick=()=>openForm('projects');
+$('#tableViewBtn').onclick=()=>{projectMode='table';$('#projectTable').classList.remove('hidden');$('#projectGantt').classList.add('hidden');$('#tableViewBtn').classList.add('active');$('#ganttViewBtn').classList.remove('active')};
+$('#ganttViewBtn').onclick=()=>{projectMode='gantt';$('#projectTable').classList.add('hidden');$('#projectGantt').classList.remove('hidden');$('#ganttViewBtn').classList.add('active');$('#tableViewBtn').classList.remove('active')};$('#addSample').onclick=()=>openForm('samples');$('#addTest').onclick=()=>openForm('tests');$('#addIssue').onclick=()=>openForm('issues');
 ['projectSearch','stageFilter','sampleSearch','testSearch','issueSearch'].forEach(id=>$('#'+id).addEventListener('input',render));
 $('#exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='forgetrack-backup.json';a.click();URL.revokeObjectURL(a.href)};
 $('#importBtn').onclick=()=>$('#importFile').click();$('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.projects||!d.samples||!d.tests||!d.issues)throw Error();db=d;save();alert('備份匯入成功')}catch(err){alert('檔案格式不正確，無法匯入')}e.target.value=''};
