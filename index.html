@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ForgeTrack V1.1 | 工程開發管理</title>
+<title>ForgeTrack V1.2 | 工程開發管理</title>
 <style>
 :root{--bg:#f4f6f8;--panel:#fff;--ink:#17212b;--muted:#6b7785;--line:#e5e9ee;--blue:#2457d6;--nav:#172638;--green:#16845b;--amber:#b7791f;--red:#c24141}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -32,7 +32,7 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
     <button class="navbtn" data-tab="tests">⌁　測試記錄</button>
     <button class="navbtn" data-tab="issues">⚑　異常追蹤</button>
   </div>
-  <div class="side-note">V1.1 · 本機資料版<br>資料保存在目前瀏覽器</div>
+  <div class="side-note">V1.2 · 本機資料版<br>資料保存在目前瀏覽器</div>
 </aside>
 <main>
   <div class="top"><div><div class="eyebrow">NPD WORKSPACE / 2026</div><div class="title" id="pageTitle">工程儀表板</div><p class="desc" id="pageDesc">掌握產品開發、測試與異常改善的整體狀態。</p></div>
@@ -50,7 +50,7 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:20px}
   <section id="samples" class="view hidden"><div class="toolbar"><input id="sampleSearch" placeholder="搜尋產品編號或供應商"><button class="primary" id="addSample">＋ 新增打樣記錄</button></div><div class="panel"><div id="sampleTable"></div></div></section>
   <section id="tests" class="view hidden"><div class="toolbar"><input id="testSearch" placeholder="搜尋產品編號或測試項目"><button class="primary" id="addTest">＋ 新增測試記錄</button></div><div class="panel"><div id="testTable"></div></div></section>
   <section id="issues" class="view hidden"><div class="toolbar"><input id="issueSearch" placeholder="搜尋產品編號、問題或責任人"><button class="primary" id="addIssue">＋ 新增異常</button></div><div class="panel"><div id="issueTable"></div></div></section>
-  <footer>ForgeTrack V1.1 · 專業工程開發管理 · 請定期匯出備份</footer>
+  <footer>ForgeTrack V1.2 · 產品工程履歷與開發追蹤 · 請定期匯出備份</footer>
 </main></div>
 <div id="modalRoot"></div>
 <script>
@@ -86,7 +86,7 @@ function render(){
  const issues=db.issues.filter(i=>i.status!=='已結案');$('#issueCount').textContent=`${issues.length} 項未結案`;
  $('#recentIssues').innerHTML=table(['產品','問題','嚴重程度','責任人','狀態'],issues.slice(0,5).map(i=>`<tr><td>${esc(i.code)}</td><td>${esc(i.title)}</td><td>${statusTag(i.severity)}</td><td>${esc(i.owner)}</td><td>${statusTag(i.status)}</td></tr>`));
  const ps=db.projects.filter(p=>(!$('#projectSearch')?.value||JSON.stringify(p).toLowerCase().includes($('#projectSearch').value.toLowerCase()))&&(!$('#stageFilter')?.value||p.stage===$('#stageFilter').value));
- $('#projectTable').innerHTML=table(['產品編號 / 名稱','客戶','負責人','階段','開發進度','預計完成','操作'],ps.map(p=>`<tr><td><b>${esc(p.code)}</b><br>${esc(p.name)}</td><td>${esc(p.customer)}</td><td>${esc(p.owner)}</td><td>${statusTag(p.stage)}</td><td>${progressCell(p)}</td><td class="${dateState(p.due)==='late'?'due-late':dateState(p.due)==='soon'?'due-soon':''}">${esc(p.due||'-')}</td><td><div class="rowtools"><button class="small" onclick="edit('projects','${p.id}')">編輯</button><button class="small" onclick="del('projects','${p.id}')">刪除</button></div></td></tr>`));
+ $('#projectTable').innerHTML=table(['產品編號 / 名稱','客戶','負責人','階段','開發進度','預計完成','操作'],ps.map(p=>`<tr><td><b>${esc(p.code)}</b><br>${esc(p.name)}</td><td>${esc(p.customer)}</td><td>${esc(p.owner)}</td><td>${statusTag(p.stage)}</td><td>${progressCell(p)}</td><td class="${dateState(p.due)==='late'?'due-late':dateState(p.due)==='soon'?'due-soon':''}">${esc(p.due||'-')}</td><td><div class="rowtools"><button class="small" onclick="openDetail('${p.id}')">詳情</button><button class="small" onclick="edit('projects','${p.id}')">編輯</button><button class="small" onclick="del('projects','${p.id}')">刪除</button></div></td></tr>`));
  renderGantt(ps);
  const s=db.samples.filter(x=>JSON.stringify(x).toLowerCase().includes(($('#sampleSearch')?.value||'').toLowerCase()));
  $('#sampleTable').innerHTML=table(['記錄編號','產品','版本','供應商','日期','狀態','備註','操作'],s.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.code)}</td><td>${esc(x.version)}</td><td>${esc(x.supplier)}</td><td>${esc(x.date)}</td><td>${statusTag(x.status)}</td><td>${esc(x.note)}</td><td><button class="small" onclick="del('samples','${x.id}')">刪除</button></td></tr>`));
@@ -110,7 +110,24 @@ const config={
 };
 function openForm(type,item={}){const c=config[type];const editing=!!item.id;$('#modalRoot').innerHTML=`<div class="modalback" id="back"><div class="modal"><h3>${editing?'編輯':'新增'}${c.title.replace('新增','')}</h3><form id="dataForm"><div class="formgrid">${c.fields.map(([k,label,kind,opt,req])=>`<div class="field ${kind==='textarea'?'full':''}"><label>${label}${req?' *':''}</label>${kind==='select'?`<select name="${k}">${opt.map(v=>`<option ${item[k]===v?'selected':''}>${v}</option>`).join('')}</select>`:kind==='textarea'?`<textarea name="${k}" rows="3">${esc(item[k]||'')}</textarea>`:`<input name="${k}" type="${kind}" value="${esc(item[k]??(k==='progress'?0:''))}" ${req?'required':''} ${kind==='number'?'min="0" max="100"':''}>`}</div>`).join('')}</div><div class="modalfoot"><button type="button" id="cancel">取消</button><button class="primary" type="submit">儲存記錄</button></div></form></div></div>`;
  $('#cancel').onclick=()=>$('#modalRoot').innerHTML='';$('#back').onclick=e=>{if(e.target.id==='back')$('#modalRoot').innerHTML=''};
- $('#dataForm').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target).entries());if(type==='projects')data.progress=Number(data.progress||0);if(editing)Object.assign(item,data);else db[type].unshift({id:(type[0].toUpperCase())+'-'+Date.now().toString().slice(-6),...data});$('#modalRoot').innerHTML='';save()};
+ $('#dataForm').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target).entries());if(type==='projects')data.progress=Number(data.progress||0);if(editing){const oldStage=item.stage;Object.assign(item,data);if(oldStage!==data.stage){if(!Array.isArray(item.history))item.history=[];item.history.push({id:'H-'+Date.now(),date:new Date().toISOString().slice(0,10),stage:data.stage,title:'開發階段更新：'+data.stage,note:'階段由「'+oldStage+'」更新為「'+data.stage+'」'});}}else{const created={id:(type[0].toUpperCase())+'-'+Date.now().toString().slice(-6),...data};if(type==='projects')created.history=[{id:'H-'+Date.now(),date:new Date().toISOString().slice(0,10),stage:data.stage||'產品立項',title:'建立產品開發項目',note:'建立產品基本資料及開發追蹤。'}];db[type].unshift(created);}$('#modalRoot').innerHTML='';save()};
+}
+function openDetail(id){
+ const p=db.projects.find(x=>x.id===id);if(!p)return;
+ if(!Array.isArray(p.history))p.history=[];
+ const relatedSamples=db.samples.filter(x=>x.code===p.code),relatedTests=db.tests.filter(x=>x.code===p.code),relatedIssues=db.issues.filter(x=>x.code===p.code);
+ const timeline=[...p.history].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ $('#modalRoot').innerHTML=`<div class="modalback" id="detailBack"><div class="modal" style="width:min(900px,100%)"><div class="panelhead"><div><div class="section-kicker">PROJECT PROFILE / ENGINEERING HISTORY</div><h3>${esc(p.code)}｜${esc(p.name)}</h3></div><button type="button" id="detailClose">關閉</button></div>
+ <div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><label>開發階段</label><strong style="font-size:16px">${esc(p.stage)}</strong></div><div class="stat"><label>開發進度</label><strong>${Number(p.progress)||0}%</strong></div><div class="stat"><label>預計完成</label><strong style="font-size:16px">${esc(p.due||'未設定')}</strong></div></div>
+ <div class="panel"><div class="panelhead"><h3>產品基本資料</h3><button class="small" id="detailEdit">編輯產品</button></div><div class="formgrid"><div><span class="muted">客戶</span><br><b>${esc(p.customer||'-')}</b></div><div><span class="muted">負責人</span><br><b>${esc(p.owner||'-')}</b></div><div><span class="muted">預計開始</span><br><b>${esc(p.start||'-')}</b></div><div><span class="muted">備註</span><br><b>${esc(p.note||'-')}</b></div></div></div>
+ <div class="panel"><div class="panelhead"><h3>工程開發履歷</h3><span class="muted">${timeline.length} 筆記錄</span></div><div id="historyList">${timeline.length?timeline.map(h=>`<div style="border-left:3px solid #2457d6;padding:4px 0 14px 14px;margin:0 0 8px 4px"><div class="project-meta"><b>${esc(h.title)}</b><span class="tag">${esc(h.stage||'工程記錄')}</span><span class="muted">${esc(h.date)}</span></div><div class="muted" style="margin-top:5px">${esc(h.note||'')}</div></div>`).join(''):'<div class="empty">尚無工程履歷。你可以在下方新增第一筆開發記錄。</div>'}</div>
+ <form id="historyForm"><div class="formgrid"><div class="field"><label>日期</label><input type="date" name="date" value="${new Date().toISOString().slice(0,10)}" required></div><div class="field"><label>所屬階段</label><select name="stage">${['產品立項','結構設計','打樣中','測試驗證','異常改善','量產確認','已完成','其他'].map(s=>`<option ${p.stage===s?'selected':''}>${s}</option>`).join('')}</select></div><div class="field full"><label>記錄標題</label><input name="title" placeholder="例如：完成 T1 樣板試裝" required></div><div class="field full"><label>工程內容 / 決策 / 結果</label><textarea name="note" rows="3" placeholder="記錄測試結果、修改原因、供應商回覆或下一步安排"></textarea></div></div><div class="modalfoot"><button class="primary" type="submit">＋ 新增工程履歷</button></div></form></div>
+ <div class="cards"><div class="card"><h4>打樣記錄（${relatedSamples.length}）</h4><p>${relatedSamples.map(x=>esc(x.version)+' · '+esc(x.status)+' · '+esc(x.date)).join('<br>')||'尚無相關記錄'}</p></div><div class="card"><h4>測試記錄（${relatedTests.length}）</h4><p>${relatedTests.map(x=>esc(x.item)+' · '+esc(x.result)+' · '+esc(x.value)).join('<br>')||'尚無相關記錄'}</p></div><div class="card"><h4>異常記錄（${relatedIssues.length}）</h4><p>${relatedIssues.map(x=>esc(x.title)+' · '+esc(x.status)).join('<br>')||'尚無相關記錄'}</p></div></div>
+ </div></div>`;
+ $('#detailClose').onclick=()=>$('#modalRoot').innerHTML='';
+ $('#detailBack').onclick=e=>{if(e.target.id==='detailBack')$('#modalRoot').innerHTML=''};
+ $('#detailEdit').onclick=()=>{ $('#modalRoot').innerHTML='';openForm('projects',p)};
+ $('#historyForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());p.history.push({id:'H-'+Date.now(),...d});save();openDetail(id)};
 }
 function edit(type,id){const item=db[type].find(x=>x.id===id);if(item)openForm(type,item)}
 function del(type,id){if(confirm('確定刪除這筆記錄？')){db[type]=db[type].filter(x=>x.id!==id);save()}}
