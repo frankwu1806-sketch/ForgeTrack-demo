@@ -43,6 +43,19 @@ The exact columns, constraints, foreign keys, grants, and policies still require
 6. Test with two separate accounts and verify read/write isolation.
 7. Review and merge to main only after successful tests; then deploy.
 
+## Verified database findings (2026-12-02)
+- All 8 reported public tables have RLS enabled; `relforcerowsecurity` is false.
+- The policy audit returned 9 policies. Core owner policies use `auth.uid()` for row ownership.
+- The constraint export contains 98 rows, including primary keys, foreign keys, unique constraints, and not-null/check constraints.
+- `projects.id` is UUID; projects have a per-user unique constraint on `(user_id, product_code)`.
+- Child records reference projects through `project_id` and `user_id`; the import must map legacy text IDs to new UUIDs.
+- `profiles.id` is linked to the authenticated user identity.
+- CSV constraint export was received and reviewed. Do not treat repeated rows from composite constraints as separate relationships.
+
 ## Current status
 - Feature branch created from `main`.
-- No production code, database rows, grants, or RLS policies have been changed.
+- Added isolated `cloud-v2.html` preview with Supabase Auth (email/password sign-in, sign-up, password reset), authenticated project listing, and project creation.
+- The preview reads the Project URL and Publishable Key in the browser and stores those settings locally; no credentials are committed to the repository.
+- JSON import currently validates the backup structure but deliberately does not write records yet. Full import waits for complete column mapping and duplicate-safe project-ID translation.
+- Existing V1.2 `index.html` and production `main` remain unchanged.
+- No production data, grants, or RLS policies have been changed.
