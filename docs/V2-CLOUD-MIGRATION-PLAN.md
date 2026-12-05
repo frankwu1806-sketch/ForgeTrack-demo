@@ -46,13 +46,14 @@ The exact columns, constraints, foreign keys, grants, and policies still require
 ## Verified database findings (2026-12-02)
 - All 8 reported public tables have RLS enabled; `relforcerowsecurity` is false.
 - The policy audit returned 9 policies. Core owner policies use `auth.uid()` for row ownership.
-- The constraint export contains 98 rows, including primary keys, foreign keys, unique constraints, and not-null/check constraints.
+- The constraint export contains primary keys, foreign keys, unique constraints, and not-null/check constraints. A later corrected review confirmed composite child-table foreign keys to `projects (id, user_id)`; an earlier empty result came from an incorrect metadata join.
 - `projects.id` is UUID; projects have a per-user unique constraint on `(user_id, product_code)`.
-- Child records reference projects through `project_id` and `user_id`; the import must map legacy text IDs to new UUIDs.
+- Child records reference projects through composite `(project_id, user_id)` foreign keys; the import must map legacy text IDs to new UUIDs.
 - `profiles.id` is linked to the authenticated user identity.
 - CSV constraint export was received and reviewed. Do not treat repeated rows from composite constraints as separate relationships.
 
 ## Current status
+- Reviewed the exact uploaded `forgetrack-backup.json` and committed `docs/V1.2-TO-V2-DATA-MAPPING.md` with field mappings, count expectations, date preservation, and import safeguards.
 - Feature branch created from `main`.
 - Added isolated `cloud-v2.html` preview with Supabase Auth (email/password sign-in, sign-up, password reset), authenticated project listing, and project creation.
 - The preview reads the Project URL and Publishable Key in the browser and stores those settings locally; no credentials are committed to the repository.
