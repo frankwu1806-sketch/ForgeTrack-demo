@@ -60,15 +60,69 @@ async function addTest(){if(!val('t_project')||!val('t_name'))return msg('worksp
 async function addIssue(){if(!val('i_project')||!val('i_title'))return msg('workspaceMsg','請選擇專案並填寫異常標題。','error');const due=val('i_due'),desc=[val('i_desc'),due?'原始預計完成日期：'+due:''].filter(Boolean).join('\n');try{await insert('issues',{project_id:val('i_project'),title:val('i_title'),description:desc||null,severity:val('i_severity'),status:val('i_status'),responsible:val('i_owner')||null,corrective_action:val('i_action')||null,opened_at:today()});['i_title','i_due','i_desc','i_owner','i_action'].forEach(id=>$(id).value='')}catch(e){msg('workspaceMsg','新增異常失敗：'+e.message,'error')}}
 async function addHistory(){if(!val('h_project')||!val('h_title'))return msg('workspaceMsg','請選擇專案並填寫標題。','error');try{await insert('engineering_history',{project_id:val('h_project'),record_date:val('h_date')||today(),stage:val('h_stage')||null,title:val('h_title'),details:val('h_details')||null,decision:val('h_decision')||null,result:val('h_result')||null});['h_date','h_stage','h_title','h_details','h_decision','h_result'].forEach(id=>$(id).value='')}catch(e){msg('workspaceMsg','新增工程歷史失敗：'+e.message,'error')}}
 function parseBackup(b){for(const k of ['projects','samples','tests','issues'])if(!Array.isArray(b[k]))throw Error('備份缺少 '+k+' 陣列');return b}
-function previewBackup(b){const counts={projects:b.projects.length,samples:b.samples.length,tests:b.tests.length,issues:b.issues.length,history:b.projects.reduce((n,p)=>n+(Array.isArray(p.history)?p.history.length:0),0)};const dateWarnings=b.projects.filter(p=>p.start&&p.due&&p.start>p.due).map(p=>p.code);pendingBackup=b;const warning=dateWarnings.length?' 日期需留意：'+dateWarnings.join('、')+' 的開始日晚於完成日，匯入時會原樣保留。':'';msg('importPreview','備份檢查完成：專案 '+counts.projects+'、打樣 '+counts.samples+'、測試 '+counts.tests+'、異常 '+counts.issues+'、工程歷史 '+counts.history+'。'+warning+' 確認後只新增雲端尚未存在的專案；舊資料不會被刪除或覆蓋。','success');show('confirmImportBtn',true)}
-async function chooseBackup(file){try{const b=parseBackup(JSON.parse(await file.text()));previewBackup(b)}catch(e){pendingBackup=null;show('confirmImportBtn',false);msg('importPreview','備份讀取失敗：'+e.message,'error')}}
-async function importBackup(){if(!pendingBackup)return;const b=pendingBackup;show('confirmImportBtn',false);try{msg('importPreview','正在匯入，請勿關閉頁面…');const existing=await rows('projects','id,product_code');const map=new Map(existing.map(p=>[p.product_code,p.id]));let newProjects=0,skippedProjects=0,childCount=0;
-for(const p of b.projects){const code=String(p.code||'').trim();if(!code)continue;if(map.has(code)){skippedProjects++;continue}const row={product_code:code,product_name:p.name||code,customer:p.customer||null,owner_name:p.owner||null,stage:p.stage||'產品立項',progress:Number(p.progress)||0,planned_start_date:p.start||null,due_date:p.due||null,notes:p.note||null};const {data,error}=await client.from('projects').insert(row).select('id').single();if(error)throw error;map.set(code,data.id);newProjects++}
-for(const p of b.projects){const code=String(p.code||'').trim(),pid=map.get(code);if(!pid)continue;for(const h of (p.history||[])){const title=h.title||h.event||'歷史紀錄';const exists=await client.from('engineering_history').select('id').eq('project_id',pid).eq('title',title).eq('record_date',h.date||today()).limit(1);if(exists.error)throw exists.error;if(!exists.data.length){const r=await client.from('engineering_history').insert({project_id:pid,record_date:h.date||today(),stage:h.stage||p.stage||null,title,details:h.note||h.details||null});if(r.error)throw r.error;childCount++}}}
-for(const s of b.samples){const pid=map.get(String(s.code||s.projectCode||'').trim());if(!pid)continue;const r=await client.from('samples').select('id').eq('project_id',pid).eq('sample_round',s.version||'').eq('sample_date',s.date||'1900-01-01').limit(1);if(r.error)throw r.error;if(!r.data.length){const x=await client.from('samples').insert({project_id:pid,supplier_name:s.supplier||null,sample_round:s.version||null,sample_date:s.date||null,status:s.status||'待打樣',notes:s.note||null});if(x.error)throw x.error;childCount++}}
-for(const t of b.tests){const pid=map.get(String(t.code||t.projectCode||'').trim());if(!pid)continue;const raw=String(t.value||'');const match=raw.match(/([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]+)\s*\/\s*(.+)/);const r=await client.from('test_records').select('id').eq('project_id',pid).eq('test_name',t.item||'').eq('test_date',t.date||'1900-01-01').limit(1);if(r.error)throw r.error;if(!r.data.length){const x=await client.from('test_records').insert({project_id:pid,test_name:t.item||'測試紀錄',test_date:t.date||null,test_standard:t.standard||null,measured_value:match?Number(match[1]):null,unit:match?match[2]:null,test_conditions:match?match[3]:null,test_result:t.result||null,notes:[t.note,raw?'原始測試數值：'+raw:null].filter(Boolean).join('\n')||null});if(x.error)throw x.error;childCount++}}
-for(const i of b.issues){const pid=map.get(String(i.code||i.projectCode||'').trim());if(!pid)continue;const title=i.title||'未命名異常';const r=await client.from('issues').select('id').eq('project_id',pid).eq('title',title).limit(1);if(r.error)throw r.error;if(!r.data.length){const due=i.due?'原始預計完成日期：'+i.due:'';const x=await client.from('issues').insert({project_id:pid,title,description:[i.description,due].filter(Boolean).join('\n')||null,severity:({'低':'low','中':'medium','高':'high','嚴重':'critical','low':'low','medium':'medium','high':'high','critical':'critical'}[String(i.severity||'').toLowerCase()]||'medium'),status:({'待處理':'open','處理中':'in_progress','已解決':'resolved','已關閉':'closed','open':'open','in_progress':'in_progress','resolved':'resolved','closed':'closed'}[i.status]||'open'),responsible:i.owner||null,corrective_action:i.action||null,opened_at:i.date||null});if(x.error)throw x.error;childCount++}}
-pendingBackup=null;await refreshAll();msg('importPreview','匯入完成。新增專案 '+newProjects+' 個，略過已存在專案 '+skippedProjects+' 個，新增子紀錄 '+childCount+' 筆。請核對畫面總筆數及抽查內容。','success')}catch(e){msg('importPreview','匯入中止：'+e.message+'。已成功寫入的資料不會自動回滾，請先重新整理並核對，再決定是否重試。','error')}}
+async function previewBackup(b){
+ if(!user)throw Error('登入狀態已失效，請重新登入後再匯入。');
+ const codes=b.projects.map(p=>String(p.code||'').trim());
+ if(codes.some(x=>!x)||new Set(codes).size!==codes.length)throw Error('專案產品編號有空白或重複，請先修正備份。');
+ const codeSet=new Set(codes);
+ for(const [kind,list] of [['samples',b.samples],['tests',b.tests],['issues',b.issues]])for(const item of list){const code=String(item.code||'').trim();if(!codeSet.has(code))throw Error(kind+' 中有找不到對應專案的產品編號：'+(code||'(空白)'))}
+ const existing=await rows('projects','id,product_code');
+ const existingMap=new Map(existing.map(p=>[p.product_code,p.id]));
+ const duplicateProjects=codes.filter(code=>existingMap.has(code));
+ const counts={projects:b.projects.length,samples:b.samples.length,tests:b.tests.length,issues:b.issues.length,history:b.projects.reduce((n,p)=>n+(Array.isArray(p.history)?p.history.length:0),0)};
+ const dateWarnings=b.projects.filter(p=>p.start&&p.due&&p.start>p.due).map(p=>p.code);
+ pendingBackup=b;
+ const warning=dateWarnings.length?' 日期異常（原樣保留）：'+dateWarnings.join('、')+' 的開始日晚於完成日。':'';
+ msg('importPreview','資料預覽：專案 '+counts.projects+'（雲端已存在 '+duplicateProjects.length+'，將沿用原專案）、打樣 '+counts.samples+'、測試 '+counts.tests+'、異常 '+counts.issues+'、工程歷史 '+counts.history+'。'+warning+' 此階段只檢查，不會寫入資料。按確認後才開始匯入。','success');
+ show('confirmImportBtn',true);
+}
+async function chooseBackup(file){try{msg('importPreview','正在讀取備份並檢查雲端重複資料…');const b=parseBackup(JSON.parse(await file.text()));await previewBackup(b)}catch(e){pendingBackup=null;show('confirmImportBtn',false);msg('importPreview','備份預覽失敗：'+e.message,'error')}}
+async function importBackup(){
+ if(!pendingBackup)return;
+ if(!user){msg('importPreview','登入狀態已失效，請重新登入。','error');return}
+ const b=pendingBackup;show('confirmImportBtn',false);
+ try{
+  msg('importPreview','正在匯入，請勿關閉頁面…');
+  const existing=await rows('projects','id,product_code');
+  const map=new Map(existing.map(p=>[p.product_code,p.id]));
+  let newProjects=0,skippedProjects=0,newSamples=0,newTests=0,newIssues=0,newHistory=0;
+  for(const p of b.projects){
+   const code=String(p.code||'').trim();if(map.has(code)){skippedProjects++;continue}
+   const row={product_code:code,product_name:p.name||code,customer:p.customer||null,owner_name:p.owner||null,stage:p.stage||'產品立項',progress:Number(p.progress)||0,planned_start_date:p.start||null,due_date:p.due||null,notes:p.note||null};
+   const {data,error}=await client.from('projects').insert(row).select('id').single();if(error)throw error;map.set(code,data.id);newProjects++;
+  }
+  for(const p of b.projects){
+   const pid=map.get(String(p.code||'').trim());if(!pid)continue;
+   for(const h of (p.history||[])){
+    const title=h.title||h.event||'歷史紀錄',date=h.date||today();
+    const exists=await client.from('engineering_history').select('id').eq('project_id',pid).eq('title',title).eq('record_date',date).limit(1);if(exists.error)throw exists.error;
+    if(!exists.data.length){const r=await client.from('engineering_history').insert({project_id:pid,record_date:date,stage:h.stage||p.stage||null,title,details:h.note||h.details||null});if(r.error)throw r.error;newHistory++}
+   }
+  }
+  for(const s of b.samples){
+   const pid=map.get(String(s.code||'').trim());if(!pid)continue;
+   let q=client.from('samples').select('id').eq('project_id',pid).eq('sample_round',s.version||'');
+   if(s.date)q=q.eq('sample_date',s.date);else q=q.is('sample_date',null);
+   const exists=await q.limit(1);if(exists.error)throw exists.error;
+   if(!exists.data.length){const x=await client.from('samples').insert({project_id:pid,supplier_name:s.supplier||null,sample_round:s.version||null,sample_date:s.date||null,status:s.status||'待打樣',notes:s.note||null});if(x.error)throw x.error;newSamples++}
+  }
+  for(const t of b.tests){
+   const pid=map.get(String(t.code||'').trim());if(!pid)continue;
+   const raw=String(t.value||''),match=raw.match(/([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]+)\s*\/\s*(.+)/);
+   let q=client.from('test_records').select('id').eq('project_id',pid).eq('test_name',t.item||'');
+   if(t.date)q=q.eq('test_date',t.date);else q=q.is('test_date',null);
+   const exists=await q.limit(1);if(exists.error)throw exists.error;
+   if(!exists.data.length){const x=await client.from('test_records').insert({project_id:pid,test_name:t.item||'測試紀錄',test_date:t.date||null,test_standard:t.standard||null,measured_value:match?Number(match[1]):null,unit:match?match[2]:null,test_conditions:match?match[3]:null,test_result:t.result||null,notes:[t.note,raw?'原始測試數值：'+raw:null].filter(Boolean).join('\n')||null});if(x.error)throw x.error;newTests++}
+  }
+  for(const i of b.issues){
+   const pid=map.get(String(i.code||'').trim());if(!pid)continue;
+   const title=i.title||'未命名異常',exists=await client.from('issues').select('id').eq('project_id',pid).eq('title',title).limit(1);if(exists.error)throw exists.error;
+   if(!exists.data.length){const due=i.due?'原始預計完成日期：'+i.due:'';const severity=({'低':'low','中':'medium','高':'high','嚴重':'critical','low':'low','medium':'medium','high':'high','critical':'critical'}[String(i.severity||'').toLowerCase()]||'medium');const status=({'待處理':'open','處理中':'in_progress','已解決':'resolved','已關閉':'closed','open':'open','in_progress':'in_progress','resolved':'resolved','closed':'closed'}[i.status]||'open');const x=await client.from('issues').insert({project_id:pid,title,description:[i.description,due].filter(Boolean).join('\n')||null,severity,status,responsible:i.owner||null,corrective_action:i.action||null,opened_at:i.date||null});if(x.error)throw x.error;newIssues++}
+  }
+  pendingBackup=null;await refreshAll();
+  msg('importPreview','匯入完成：新增專案 '+newProjects+' 個，沿用既有專案 '+skippedProjects+' 個；新增打樣 '+newSamples+'、測試 '+newTests+'、異常 '+newIssues+'、工程歷史 '+newHistory+'。請核對畫面總筆數及抽查內容。','success');
+ }catch(e){msg('importPreview','匯入中止：'+e.message+'。已成功寫入的資料不會自動回滾，請先重新整理並核對，再決定是否重試。','error')}
+}
 $('connectBtn').onclick=connect;$('loginBtn').onclick=()=>auth('login');$('signupBtn').onclick=()=>auth('signup');$('resetBtn').onclick=()=>auth('reset');$('logoutBtn').onclick=async()=>{await client.auth.signOut();user=null;show('workspace',false);show('auth',true);$('sessionArea').textContent='已登出'};$('refreshBtn').onclick=refreshAll;$('addProjectBtn').onclick=addProject;$('addSampleBtn').onclick=addSample;$('addTestBtn').onclick=addTest;$('addIssueBtn').onclick=addIssue;$('addHistoryBtn').onclick=addHistory;
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));$('importBtn').onclick=()=>$('backupFile').click();$('backupFile').onchange=e=>{if(e.target.files[0])chooseBackup(e.target.files[0]);e.target.value=''};$('confirmImportBtn').onclick=importBackup;
 const u=localStorage.getItem('forgetrack_cloud_url'),k=localStorage.getItem('forgetrack_cloud_key');if(u)$('projectUrl').value=u;if(k)$('publicKey').value=k;if(u&&k){client=window.supabase.createClient(u,k);show('auth',true);client.auth.getSession().then(async({data})=>{if(data.session){user=data.session.user;await enter()}})}
